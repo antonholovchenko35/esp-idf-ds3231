@@ -25,7 +25,8 @@ void app_main(void){
     ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &i2c_bus));
 
     ds3231_handle_t rtc;
-    ESP_ERROR_CHECK(ds3231_create(i2c_bus, &rtc));
+    ds3231_config_t ds3231_cfg = {.i2c_speed = 100000};
+    ESP_ERROR_CHECK(ds3231_create(i2c_bus, &ds3231_cfg, &rtc));
 
     bool time_valid;
     ds3231_time_format_t timeformat;
