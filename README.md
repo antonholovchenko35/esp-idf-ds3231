@@ -12,6 +12,7 @@ An ESP-IDF driver for the RTC module DS3231, built on the i2c_master API. Future
 - Read temperature and get/set aging.
 - Run and stop the oscillator when running on battery.
 - Uses an I2C bus handle provided by the application, so that it can be easily shared with other devices.
+- Configurable I2C clock speed up to 400 kHz.
 - Thread safe: the driver can be used from multiple FreeRTOS tasks.
 - Time and date registers are read and written with a single I2C transaction, so there are no rollover errors between seconds, minutes, and hours.
 
@@ -40,7 +41,7 @@ The driver can be called from multiple FreeRTOS tasks without extra locking in t
 - OSF flag is not reliable without battery.
 - `ds3231_create()` and `ds3231_delete()` are not thread safe. Don't call `ds3231_delete()` while other tasks may still use the handle.
 - A sequence of calls, such as `ds3231_get_time_valid()` followed by `ds3231_set_time()`, is not atomic, so if several tasks can run the same sequence, protect it in the application.
-- The I2C address 0x68 and bus speed 100 kHz are fixed.
+- The I2C address 0x68 is fixed.
 
 ## Usage
 ```c
@@ -59,7 +60,8 @@ i2c_master_bus_handle_t i2c_bus;
 ESP_ERROR_CHECK(i2c_new_master_bus(&bus_cfg, &i2c_bus));
 
 ds3231_handle_t rtc;
-ESP_ERROR_CHECK(ds3231_create(i2c_bus, &rtc));
+ds3231_config_t ds3231_cfg = {.i2c_speed = 100000};
+ESP_ERROR_CHECK(ds3231_create(i2c_bus, &ds3231_cfg, &rtc));
 
 bool time_valid;
 ds3231_time_format_t timeformat;
