@@ -147,10 +147,19 @@ static int s_day_of_yr(int year, int month, int mday){
     return (275 * month) / 9 - leap * ((month + 9) / 12) + mday - 30;
 }
 
-esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_handle_t *ds3231_handle){
+esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_config_t *cfg, ds3231_handle_t *ds3231_handle){
     esp_err_t ret = ESP_OK;
 
     ESP_RETURN_ON_FALSE(i2c_bus != NULL, ESP_ERR_INVALID_ARG, TAG, "\"i2c_bus\" must not be NULL");
+    ESP_RETURN_ON_FALSE(cfg != NULL, ESP_ERR_INVALID_ARG, TAG, "\"cfg\" must not be NULL");
+    ESP_RETURN_ON_FALSE(cfg->i2c_speed <= DS3231_I2C_SPEED_MAX, ESP_ERR_INVALID_ARG, TAG, "I2C speed must be within 0 to 400 kHz");
+    
+    uint32_t i2c_speed;
+    if (cfg->i2c_speed == 0)
+        i2c_speed = DS3231_I2C_SPEED_MAX;
+    else
+        i2c_speed = cfg->i2c_speed;
+
     ESP_RETURN_ON_FALSE(ds3231_handle != NULL, ESP_ERR_INVALID_ARG, TAG, "\"ds3231_handle\" must not be NULL");
 
     ds3231_dev_t *rtc = (ds3231_dev_t *) calloc(1, sizeof(ds3231_dev_t));
@@ -160,7 +169,7 @@ esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_handle_t *ds3231
 
     const i2c_device_config_t i2c_dev_cfg = {
         .device_address = DS3231_I2C_ADDR_DEFAULT,
-        .scl_speed_hz = DS3231_I2C_CLK_SPEED
+        .scl_speed_hz = i2c_speed
     };
 
     ESP_GOTO_ON_ERROR(i2c_master_probe(i2c_bus, DS3231_I2C_ADDR_DEFAULT, DS3231_TIMEOUT_MS), err,

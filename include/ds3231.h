@@ -10,10 +10,10 @@
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 
-#define DS3231_I2C_ADDR_DEFAULT     0x68
-#define DS3231_I2C_CLK_SPEED        100000UL
-#define DS3231_TIMEOUT_MS           50
-#define DS3231_LOCK_TIMEOUT_MS      1000
+#define DS3231_I2C_ADDR_DEFAULT         0x68
+#define DS3231_I2C_SPEED_MAX        400000UL
+#define DS3231_TIMEOUT_MS               50
+#define DS3231_LOCK_TIMEOUT_MS          1000
 
 #ifdef __cplusplus
 extern "C"{
@@ -86,12 +86,29 @@ typedef enum {
 typedef void *ds3231_handle_t;
 
 /**
+ * @brief Device configuration
+ * 
+ * @note Fields left at 0 use the default values.
+ */
+typedef struct {
+    uint32_t i2c_speed; /**< I2C bus clock speed in Hz */
+} ds3231_config_t;
+
+/**
+ * @brief Default device configuration
+ */
+#define DS3231_DEFAULT_CONFIG() {               \
+    .i2c_speed = DS3231_I2C_SPEED_MAX       \
+}
+
+/**
  * @brief Initialize device handle
  * @param[in] i2c_bus I2C bus handle
+ * @param[in] cfg Device configuration. Use DS3231_DEFAULT_CONFIG() for default values
  * @param[out] ds3231_handle Device handle
  * @return ESP_OK on success
  */
-esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_handle_t *ds3231_handle);
+esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_config_t *cfg, ds3231_handle_t *ds3231_handle);
 
 /**
  * @brief Free device handle
