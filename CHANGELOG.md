@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Device configuration `ds3231_config_t` and `DS3231_DEFAULT_CONFIG()` macros for default device configuration. Fields lefts at 0 use the default values.
+- Configurable I2C bus speed up to 400 kHz.
+
+### Changed
+- **BREAKING** `ds3231_create()` takes the pointer on `ds3231_config_t` as an argument now.
+- **BREAKING** `DS3231_I2C_CLK_SPEED` is replaced by `DS3231_I2C_SPEED_MAX`.
+- **BREAKING** The default I2C speed is 400 kHz instead of 100 kHz.
+
 ## [0.6.1] - 2026-11-22
 
 ### Added
