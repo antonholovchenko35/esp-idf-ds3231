@@ -13,7 +13,7 @@
 #define DS3231_I2C_ADDR_DEFAULT         0x68
 #define DS3231_I2C_SPEED_MAX        400000UL
 #define DS3231_TIMEOUT_MS               50
-#define DS3231_LOCK_TIMEOUT_MS          1000
+#define DS3231_LOCK_TIMEOUT_MS          (20 * DS3231_TIMEOUT_MS)
 
 #ifdef __cplusplus
 extern "C"{
@@ -91,14 +91,18 @@ typedef void *ds3231_handle_t;
  * @note Fields left at 0 use the default values.
  */
 typedef struct {
-    uint32_t i2c_speed; /**< I2C bus clock speed in Hz, up to 400 kHz. 0 means 400 kHz */
+    uint32_t i2c_speed;  /**< I2C bus clock speed in Hz, up to 400 kHz. 0 means 400 kHz */
+    int timeout_ms;      /**< Timeout of each I2C transaction in ms. 0 means DS3231_TIMEOUT_MS (50 ms) */
+    uint32_t lock_timeout_ms; /**< Timeout of taking the internal mutex in ms. 0 means 20 * timeout_ms */
 } ds3231_config_t;
 
 /**
  * @brief Default device configuration
  */
-#define DS3231_DEFAULT_CONFIG() {               \
-    .i2c_speed = DS3231_I2C_SPEED_MAX       \
+#define DS3231_DEFAULT_CONFIG() {           \
+    .i2c_speed = DS3231_I2C_SPEED_MAX,      \
+    .timeout_ms = DS3231_TIMEOUT_MS,        \
+    .lock_timeout_ms = 0,                   \
 }
 
 /**

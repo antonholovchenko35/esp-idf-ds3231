@@ -50,6 +50,8 @@ typedef struct {
     i2c_master_dev_handle_t i2c_handle;
     SemaphoreHandle_t mutex;
     StaticSemaphore_t mutex_buf;
+    int timeout_ms;
+    uint32_t lock_timeout_ms;
 } ds3231_dev_t;
 
 static uint8_t s_convert_to_bcd(uint8_t val){
@@ -89,14 +91,14 @@ static esp_err_t s_modify_reg(ds3231_dev_t *rtc, uint8_t reg_addr, uint8_t mask,
     uint8_t reg_buf[2];
     reg_buf[0] = reg_addr;
 
-    ESP_RETURN_ON_FALSE(xSemaphoreTake(rtc->mutex, pdMS_TO_TICKS(DS3231_LOCK_TIMEOUT_MS)) == pdTRUE, ESP_ERR_TIMEOUT, TAG, "Failed to take mutex");
+    ESP_RETURN_ON_FALSE(xSemaphoreTake(rtc->mutex, pdMS_TO_TICKS(rtc->lock_timeout_ms)) == pdTRUE, ESP_ERR_TIMEOUT, TAG, "Failed to take mutex");
     
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &(reg_buf[0]), 1, &(reg_buf[1]), 1, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &(reg_buf[0]), 1, &(reg_buf[1]), 1, rtc->timeout_ms), err,
                         TAG, "Failed to read register 0x%02X", reg_addr);
 
     reg_buf[1] = (reg_buf[1] & ~mask) | val;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, reg_buf, 2, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, reg_buf, 2, rtc->timeout_ms), err,
                         TAG, "Failed to write register 0x%02X", reg_addr);
 
     err:
@@ -163,19 +165,35 @@ esp_err_t ds3231_create(i2c_master_bus_handle_t i2c_bus, ds3231_config_t *cfg, d
     else
         i2c_speed = cfg->i2c_speed;
 
+    ESP_RETURN_ON_FALSE(cfg->timeout_ms >= 0, ESP_ERR_INVALID_ARG, TAG, "Timeout of the I2C transaction timeout_ms must be >= 0");
+
+    int timeout_ms;
+    if (cfg->timeout_ms == 0)
+        timeout_ms = DS3231_TIMEOUT_MS;
+    else
+        timeout_ms = cfg->timeout_ms;
+
+    uint32_t lock_timeout_ms;
+    if (cfg->lock_timeout_ms == 0)
+        lock_timeout_ms = 20 * timeout_ms;
+    else
+        lock_timeout_ms = cfg->lock_timeout_ms;
+
     ESP_RETURN_ON_FALSE(ds3231_handle != NULL, ESP_ERR_INVALID_ARG, TAG, "\"ds3231_handle\" must not be NULL");
 
     ds3231_dev_t *rtc = (ds3231_dev_t *) calloc(1, sizeof(ds3231_dev_t));
     ESP_RETURN_ON_FALSE(rtc != NULL, ESP_ERR_NO_MEM, TAG, "Failed to allocate device descriptor");
 
     rtc->mutex = xSemaphoreCreateMutexStatic(&rtc->mutex_buf);
+    rtc->timeout_ms = timeout_ms;
+    rtc->lock_timeout_ms = lock_timeout_ms;
 
     const i2c_device_config_t i2c_dev_cfg = {
         .device_address = DS3231_I2C_ADDR_DEFAULT,
         .scl_speed_hz = i2c_speed
     };
 
-    ESP_GOTO_ON_ERROR(i2c_master_probe(i2c_bus, DS3231_I2C_ADDR_DEFAULT, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_probe(i2c_bus, DS3231_I2C_ADDR_DEFAULT, timeout_ms), err,
                       TAG, "No ACK from device at 0x%02X", DS3231_I2C_ADDR_DEFAULT);
 
     ESP_GOTO_ON_ERROR(i2c_master_bus_add_device(i2c_bus, &i2c_dev_cfg, &rtc->i2c_handle), err,
@@ -216,7 +234,7 @@ esp_err_t ds3231_get_time_valid(ds3231_handle_t ds3231_handle, bool *time_valid)
     uint8_t status_buf_write = DS3231_ADDR_STAT;
     uint8_t status_buf_read;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &status_buf_write, 1, &status_buf_read, 1, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &status_buf_write, 1, &status_buf_read, 1, rtc->timeout_ms), err,
                       TAG, "Failed to read status register");
 
     if (!(status_buf_read & DS3231_OSF_BITMASK))
@@ -242,7 +260,7 @@ esp_err_t ds3231_osc_battery_get_status(ds3231_handle_t ds3231_handle, bool *ena
     uint8_t control_reg_addr = DS3231_ADDR_CNTRL;
     uint8_t control_reg_buf;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, rtc->timeout_ms), err,
                       TAG, "Failed to read control register");
 
     if (!(control_reg_buf & DS3231_EOSC_BITMASK))
@@ -279,7 +297,7 @@ esp_err_t ds3231_get_time_format(ds3231_handle_t ds3231_handle, ds3231_time_form
     uint8_t data_buf_write = DS3231_ADDR_HOUR;
     uint8_t data_buf_read;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, &data_buf_read, 1, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, &data_buf_read, 1, rtc->timeout_ms), err,
                       TAG, "Failed to read hour register");
 
     if (data_buf_read & (1 << 6))
@@ -328,7 +346,7 @@ esp_err_t ds3231_set_time(ds3231_handle_t ds3231_handle, struct tm timeinfo, ds3
     data[6] = s_convert_to_bcd(timeinfo.tm_mon + 1);
     data[7] = s_convert_to_bcd(timeinfo.tm_year - 100);
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 8, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 8, rtc->timeout_ms), err,
                       TAG, "Failed to write time registers");
 
     ret = s_modify_reg(rtc, DS3231_ADDR_STAT, DS3231_OSF_BITMASK | DS3231_ALARM_FLAG_BITMASK, DS3231_ALARM_FLAG_BITMASK);
@@ -350,7 +368,7 @@ esp_err_t ds3231_get_time(ds3231_handle_t ds3231_handle, struct tm *timeinfo, ds
     uint8_t data_buf_write = DS3231_ADDR_SEC;
     uint8_t data_buf_read[7];
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 7, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 7, rtc->timeout_ms), err,
                       TAG, "Failed to read time registers");
 
 
@@ -388,7 +406,7 @@ esp_err_t ds3231_get_temperature(ds3231_handle_t ds3231_handle, float *temp){
     uint8_t temp_addr = DS3231_ADDR_TEMP;;
     uint8_t temp_buf[2];
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &temp_addr, 1, temp_buf, 2, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &temp_addr, 1, temp_buf, 2, rtc->timeout_ms), err,
                       TAG, "Failed to read temp registers");
 
     *temp = (int8_t)temp_buf[0] + (temp_buf[1] >> 6) * 0.25f;
@@ -410,7 +428,7 @@ esp_err_t ds3231_get_aging(ds3231_handle_t ds3231_handle, int8_t *age){
     uint8_t aging_addr = DS3231_ADDR_AGING;
     uint8_t aging_read;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &aging_addr, 1, &aging_read, 1, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &aging_addr, 1, &aging_read, 1, rtc->timeout_ms), err,
                       TAG, "Failed to read aging register");
 
     *age = (int8_t)aging_read;
@@ -432,7 +450,7 @@ esp_err_t ds3231_set_aging(ds3231_handle_t ds3231_handle, int8_t age){
     aging_buf[0] = DS3231_ADDR_AGING;
     aging_buf[1] = (uint8_t)age;
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, aging_buf, 2, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, aging_buf, 2, rtc->timeout_ms), err,
                       TAG, "Failed to write aging register");
 
     return ret;
@@ -460,7 +478,7 @@ esp_err_t ds3231_squarewave_get_freq(ds3231_handle_t ds3231_handle, ds3231_squar
     uint8_t cntrl_addr = DS3231_ADDR_CNTRL;
     uint8_t cntrl_read;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &cntrl_addr, 1, &cntrl_read, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &cntrl_addr, 1, &cntrl_read, 1, rtc->timeout_ms),
                         TAG, "Failed to read control register");
 
     cntrl_read &= DS3231_FREQ_BITMASK;
@@ -504,7 +522,7 @@ esp_err_t ds3231_squarewave_get_status(ds3231_handle_t ds3231_handle, bool *enab
     uint8_t control_reg_addr = DS3231_ADDR_CNTRL;
     uint8_t control_reg_buf;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, rtc->timeout_ms),
                       TAG, "Failed to read control register");
 
     if (!(control_reg_buf & DS3231_INTCN_BITMASK))
@@ -541,7 +559,7 @@ esp_err_t ds3231_squarewave_battery_get_status(ds3231_handle_t ds3231_handle, bo
     uint8_t control_reg_addr = DS3231_ADDR_CNTRL;
     uint8_t control_reg_buf;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &control_reg_addr, 1, &control_reg_buf, 1, rtc->timeout_ms),
                       TAG, "Failed to read control register");
 
     if (control_reg_buf & DS3231_BBSQW_BITMASK)
@@ -578,7 +596,7 @@ esp_err_t ds3231_squarewave_32khz_get_status(ds3231_handle_t ds3231_handle, bool
     uint8_t stat_reg_addr = DS3231_ADDR_STAT;
     uint8_t stat_reg_buf;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &stat_reg_addr, 1, &stat_reg_buf, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &stat_reg_addr, 1, &stat_reg_buf, 1, rtc->timeout_ms),
                       TAG, "Failed to read control register");
 
     if (stat_reg_buf & DS3231_EN32KHZ_BITMASK)
@@ -598,7 +616,7 @@ esp_err_t ds3231_alarm_interr_get_status(ds3231_handle_t ds3231_handle, ds3231_a
     uint8_t cntrl_addr = DS3231_ADDR_CNTRL;
     uint8_t cntrl_reg;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &cntrl_addr, 1, &cntrl_reg, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &cntrl_addr, 1, &cntrl_reg, 1, rtc->timeout_ms),
                       TAG, "Failed to read control register for alarm interrupts");
 
     cntrl_reg &= (DS3231_ALARM1_INTERR_BITMASK | DS3231_ALARM2_INTERR_BITMASK);
@@ -646,7 +664,7 @@ esp_err_t ds3231_alarm1_get_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_ma
     uint8_t data_buf_write = DS3231_ADDR_ALARM1_SEC;
     uint8_t data_buf_read[4];
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 4, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 4, rtc->timeout_ms), err,
                       TAG, "Failed to read alarm1 registers for time");
 
 
@@ -747,7 +765,7 @@ esp_err_t ds3231_alarm1_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_ma
             return ESP_ERR_INVALID_ARG;
     }
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 5, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 5, rtc->timeout_ms), err,
                       TAG, "Failed to write alarm1 registers");
 
     return ret;
@@ -769,7 +787,7 @@ esp_err_t ds3231_alarm2_get_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_ma
     uint8_t data_buf_write = DS3231_ADDR_ALARM2_MIN;
     uint8_t data_buf_read[3];
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 3, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &data_buf_write, 1, data_buf_read, 3, rtc->timeout_ms), err,
                       TAG, "Failed to read alarm2 registers for time");
 
 
@@ -863,7 +881,7 @@ esp_err_t ds3231_alarm2_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_ma
             return ESP_ERR_INVALID_ARG;
     }
 
-    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 4, DS3231_TIMEOUT_MS), err,
+    ESP_GOTO_ON_ERROR(i2c_master_transmit(rtc->i2c_handle, data, 4, rtc->timeout_ms), err,
                       TAG, "Failed to write alarm2 registers");
 
     return ret;
@@ -897,7 +915,7 @@ esp_err_t ds3231_alarm_get_flags(ds3231_handle_t ds3231_handle, ds3231_alarm_fla
     uint8_t status_addr = DS3231_ADDR_STAT;
     uint8_t status_read;
 
-    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &status_addr, 1, &status_read, 1, DS3231_TIMEOUT_MS),
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &status_addr, 1, &status_read, 1, rtc->timeout_ms),
                         TAG, "Failed to read status register");
 
     status_read &= DS3231_ALARM_FLAG_BITMASK;
