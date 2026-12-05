@@ -91,7 +91,7 @@ typedef void *ds3231_handle_t;
  * @note Fields left at 0 use the default values.
  */
 typedef struct {
-    uint32_t i2c_speed; /**< I2C bus clock speed in Hz */
+    uint32_t i2c_speed; /**< I2C bus clock speed in Hz, up to 400 kHz. 0 means 400 kHz */
 } ds3231_config_t;
 
 /**
@@ -166,13 +166,10 @@ esp_err_t ds3231_get_time_format(ds3231_handle_t ds3231_handle, ds3231_time_form
  *       of the tm structure are ignored
  * 
  * @warning The time format of the device is set by this function.
- *          If is_pm is NULL, the time will be stored in 24-hour format.
- *          Otherwise, it is stored in 12-hour format
  * 
  * @param[in] ds3231_handle Device handle
  * @param[in] timeinfo Date and time to set. Uses tm_sec, tm_min, tm_hour,
- *                     tm_mday, tm_mon, tm_year and tm_wday. tm_hour must be 0-23 in 
- *                     24-hour format and 1-12 in 12-hour format
+ *                     tm_mday, tm_mon, tm_year and tm_wday.
  * 
  * @param[in] format Format in which the time is stored in the device
  * 
@@ -189,7 +186,7 @@ esp_err_t ds3231_set_time(ds3231_handle_t ds3231_handle, struct tm timeinfo, ds3
  * 
  * @param[in] ds3231_handle Device handle
  * @param[out] timeinfo Date and time read from the device. Uses tm_sec, tm_min, tm_hour,
- *                      tm_mday, tm_mon, tm_year and tm_wday
+ *                      tm_mday, tm_mon, tm_year and tm_wday, tm_yday, tm_isdst
  * @param[out] format Format in which the time is stored in the device. May be NULL
  * 
  * @return ESP_OK on success
@@ -454,7 +451,7 @@ esp_err_t ds3231_alarm2_interr_disable(ds3231_handle_t ds3231_handle);
  * @brief Get the flags of which alarm was triggered
  * 
  * @param[in] ds3231_handle Device handle
- * @param[out] interr Flag of the occurred interrupt
+ * @param[out] interr Flags of the alarms that have fired
  * 
  * @return ESP_OK on success
  */
