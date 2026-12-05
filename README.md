@@ -101,8 +101,8 @@ while (1){
 See [examples](https://github.com/antonholovchenko35/esp-idf-ds3231/tree/main/examples) for complete projects.
 
 ## Examples
-- [basic_24h](https://github.com/antonholovchenko35/esp-idf-ds3231/tree/main/examples/basic_12h) - sets and reads time in 24-hour format.
-- [basic_12h](https://github.com/antonholovchenko35/esp-idf-ds3231/tree/main/examples/basic_24h) - sets and reads time in 12-hour format.
+- [basic_24h](https://github.com/antonholovchenko35/esp-idf-ds3231/tree/main/examples/basic_24h) - sets and reads time in 24-hour format.
+- [basic_12h](https://github.com/antonholovchenko35/esp-idf-ds3231/tree/main/examples/basic_12h) - sets and reads time in 12-hour format.
 
 ## Bug reports and feedback
 If you find a bug, an inaccuracy in the documentation, or behavior that doesn't match the DS3231 dataheet, please [open an issue](https://github.com/antonholovchenko35/esp-idf-ds3231/issues). When reporting bugs, please include:
