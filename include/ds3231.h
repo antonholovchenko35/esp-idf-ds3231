@@ -179,7 +179,7 @@ esp_err_t ds3231_get_time_format(ds3231_handle_t ds3231_handle, ds3231_time_form
  * 
  * @return ESP_OK on success
  */
-esp_err_t ds3231_set_time(ds3231_handle_t ds3231_handle, struct tm timeinfo, ds3231_time_format_t format);
+esp_err_t ds3231_set_time(ds3231_handle_t ds3231_handle, struct tm *timeinfo, ds3231_time_format_t format);
 
 /**
  * @brief Get the current date and time. 
@@ -398,7 +398,7 @@ esp_err_t ds3231_alarm1_get_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_ma
  * 
  * @return ESP_OK on success
  */
-esp_err_t ds3231_alarm1_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_match_t interr, struct tm timeinfo, ds3231_time_format_t format);
+esp_err_t ds3231_alarm1_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_match_t interr, struct tm *timeinfo, ds3231_time_format_t format);
 
 /**
  * @brief Read alarm 2 config (match mode and alarm time)
@@ -428,7 +428,7 @@ esp_err_t ds3231_alarm2_get_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_ma
  * 
  * @return ESP_OK on success
  */
-esp_err_t ds3231_alarm2_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_match_t interr, struct tm timeinfo, ds3231_time_format_t format);
+esp_err_t ds3231_alarm2_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_match_t interr, struct tm *timeinfo, ds3231_time_format_t format);
 
 /**
  * @brief Enable interrupts for alarm 2
