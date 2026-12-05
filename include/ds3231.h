@@ -10,10 +10,10 @@
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 
-#define DS3231_I2C_ADDR_DEFAULT         0x68
-#define DS3231_I2C_SPEED_MAX        400000UL
-#define DS3231_TIMEOUT_MS               50
-#define DS3231_LOCK_TIMEOUT_MS          (20 * DS3231_TIMEOUT_MS)
+#define DS3231_I2C_ADDR_DEFAULT         0x68                     /**< I2C address of the DS3231 */
+#define DS3231_I2C_SPEED_MAX        400000UL                     /**< Maximum I2C bus clock speed in Hz */
+#define DS3231_TIMEOUT_MS               50                       /**< Default timeout of each I2C transaction im ms */
+#define DS3231_LOCK_TIMEOUT_MS          (20 * DS3231_TIMEOUT_MS) /**< Internal mutex timeout in ms */
 
 #ifdef __cplusplus
 extern "C"{
