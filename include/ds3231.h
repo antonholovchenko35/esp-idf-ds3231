@@ -270,6 +270,17 @@ esp_err_t ds3231_squarewave_enable(ds3231_handle_t ds3231_handle);
 esp_err_t ds3231_squarewave_disable(ds3231_handle_t ds3231_handle);
 
 /**
+ * @brief Check whether the square wave output is enabled
+ * 
+ * @param[in] ds3231_handle Device handle
+ * @param[out] enabled True if square wave generation is enabled,
+ *                     false if the INT/SQW pin is used as the alarm interrupt output
+ * 
+ * @return ESP_OK on success
+ */
+esp_err_t ds3231_squarewave_get_status(ds3231_handle_t ds3231_handle, bool *enabled);
+
+/**
  * @brief Allow the device to run the square wave when powered from the battery
  * 
  * @param[in] ds3231_handle Device handle
