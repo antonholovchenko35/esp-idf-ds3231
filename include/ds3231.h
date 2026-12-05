@@ -299,6 +299,16 @@ esp_err_t ds3231_squarewave_battery_enable(ds3231_handle_t ds3231_handle);
 esp_err_t ds3231_squarewave_battery_disable(ds3231_handle_t ds3231_handle);
 
 /**
+ * @brief Check whether square wave is enabled when running on battery or not
+ * 
+ * @param[in] ds3231_handle Device handle
+ * @param[out] enabled True if square wave is enabled when running on battery, false if not
+ * 
+ * @return ESP_OK on success
+ */
+esp_err_t ds3231_squarewave_battery_get_status(ds3231_handle_t ds3231_handle, bool *enabled);
+
+/**
  * @brief Enable 32 kHz output
  * 
  * @param[in] ds3231_handle Device handle
