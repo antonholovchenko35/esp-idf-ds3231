@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Device configuration `ds3231_config_t` and `DS3231_DEFAULT_CONFIG()` macros for default device configuration. Fields lefts at 0 use the default values.
 - Configurable I2C bus speed up to 400 kHz.
+- Status getters: `ds3231_squarewave_32khz_get_status()`, `ds3231_squarewave_battery_get_status()`, `ds3231_squarewave_get_status()`
 
 ### Changed
 - **BREAKING** `ds3231_create()` takes the pointer on `ds3231_config_t` as an argument now.
