@@ -330,6 +330,16 @@ esp_err_t ds3231_set_time(ds3231_handle_t ds3231_handle, struct tm timeinfo, ds3
                       TAG, "tm_mday is out of range (1-31)");
     ESP_GOTO_ON_FALSE(timeinfo.tm_mon >= 0 && timeinfo.tm_mon <= 11, ESP_ERR_INVALID_ARG, err,
                       TAG, "tm_mon is out of range (0-11)");
+    ESP_GOTO_ON_FALSE(timeinfo.tm_year >= 100 && timeinfo.tm_year <= 199, ESP_ERR_INVALID_ARG, err,
+                      TAG, "tm_year is out of range (100-199, years 2000-2099)");
+
+    static const uint8_t days_in_month[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int max_mday = days_in_month[timeinfo.tm_mon];
+    if (timeinfo.tm_mon == 1 && s_leap_yr_coef(timeinfo.tm_year + 1900) == 1)
+        max_mday = 29;
+
+    ESP_GOTO_ON_FALSE(timeinfo.tm_mday <= max_mday, ESP_ERR_INVALID_ARG, err,
+                      TAG, "tm_mday is out of range for this month (1-%d)", max_mday);
 
     uint8_t data[8];
 
@@ -724,6 +734,12 @@ esp_err_t ds3231_alarm1_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_ma
                       TAG, "Invalid time format");
     ESP_GOTO_ON_FALSE(timeinfo.tm_hour >= 0 && timeinfo.tm_hour <= 23, ESP_ERR_INVALID_ARG, err,
                       TAG, "tm_hour is out of range (0-23)");
+    ESP_GOTO_ON_FALSE(interr == DS3231_ALARM1_INTERR_PER_SEC ||
+                      (timeinfo.tm_sec >= 0 && timeinfo.tm_sec <= 59), ESP_ERR_INVALID_ARG, err,
+                      TAG, "tm_sec is out of range (0-59)");
+    ESP_GOTO_ON_FALSE(interr == DS3231_ALARM1_INTERR_PER_SEC || interr == DS3231_ALARM1_INTERR_MATCH_SEC ||
+                      (timeinfo.tm_min >= 0 && timeinfo.tm_min <= 59), ESP_ERR_INVALID_ARG, err,
+                      TAG, "tm_min is out of range (0-59)");
 
     uint8_t data[5] = {0};
 
@@ -753,10 +769,14 @@ esp_err_t ds3231_alarm1_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm1_ma
             data[4] |= (1 << 7);
             break;
         case DS3231_ALARM1_INTERR_HOURMINSECDAY:
+            ESP_GOTO_ON_FALSE(timeinfo.tm_wday >= 0 && timeinfo.tm_wday <= 6, ESP_ERR_INVALID_ARG, err,
+                              TAG, "tm_wday is out of range (0-6)");
             data[4] = s_convert_to_bcd(timeinfo.tm_wday + 1);
             data[4] |= (1 << 6);
             break;
         case DS3231_ALARM1_INTERR_HOURMINSECDATE:
+            ESP_GOTO_ON_FALSE(timeinfo.tm_mday >= 1 && timeinfo.tm_mday <= 31, ESP_ERR_INVALID_ARG, err,
+                              TAG, "tm_mday is out of range (1-31)");
             data[4] = s_convert_to_bcd(timeinfo.tm_mday);
             data[4] &= ~(1 << 6);
             break;
@@ -845,6 +865,9 @@ esp_err_t ds3231_alarm2_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_ma
                       TAG, "Invalid time format");
     ESP_GOTO_ON_FALSE(timeinfo.tm_hour >= 0 && timeinfo.tm_hour <= 23, ESP_ERR_INVALID_ARG, err,
                       TAG, "tm_hour is out of range (0-23)");
+    ESP_GOTO_ON_FALSE(interr == DS3231_ALARM2_INTERR_PER_MIN ||
+                      (timeinfo.tm_min >= 0 && timeinfo.tm_min <= 59), ESP_ERR_INVALID_ARG, err,
+                      TAG, "tm_min is out of range (0-59)");
 
     uint8_t data[4] = {0};
 
@@ -869,10 +892,14 @@ esp_err_t ds3231_alarm2_set_time(ds3231_handle_t ds3231_handle, ds3231_alarm2_ma
             data[3] |= (1 << 7);
             break;
         case DS3231_ALARM2_INTERR_HOURMINDAY:
+            ESP_GOTO_ON_FALSE(timeinfo.tm_wday >= 0 && timeinfo.tm_wday <= 6, ESP_ERR_INVALID_ARG, err,
+                              TAG, "tm_wday is out of range (0-6)");
             data[3] = s_convert_to_bcd(timeinfo.tm_wday + 1);
             data[3] |= (1 << 6);
             break;
         case DS3231_ALARM2_INTERR_MATCH_HOURMINDATE:
+            ESP_GOTO_ON_FALSE(timeinfo.tm_mday >= 1 && timeinfo.tm_mday <= 31, ESP_ERR_INVALID_ARG, err,
+                              TAG, "tm_mday is out of range (1-31)");
             data[3] = s_convert_to_bcd(timeinfo.tm_mday);
             data[3] &= ~(1 << 6);
             break;
