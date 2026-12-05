@@ -17,9 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING:** `ds3231_create()` takes the pointer on `ds3231_config_t` as an argument now.
 - **BREAKING:** `DS3231_I2C_CLK_SPEED` is replaced by `DS3231_I2C_SPEED_MAX`.
 - **BREAKING:** The default I2C speed is 400 kHz instead of 100 kHz.
+- **BREAKING:** `ds3231_set_time()`, `ds3231_alarm1_set_time()`, and `ds3231_alarm2_set_time()` take a pointer to `struct tm` instead of the structure itself.
 - The default mutex timeout is 20 * `timeout_ms` instead of fixed `DS3231_LOCK_TIMEOUT_MS`. With default `timeout_ms` it is still 1000 ms.
 
-## Fixed
+### Fixed
 - `ds3231_set_time()` returns `ESP_ERR_INVALID_ARG` if `tm_year` is outside 2000-2099 or `tm_mday` doesn't exist in the given month.
 - `ds3231_alarm1_set_time()` and `ds3231_alarm2_set_time()` returns `ESP_ERR_INVALID_ARG` if a field used by match mode is out of range.
 
