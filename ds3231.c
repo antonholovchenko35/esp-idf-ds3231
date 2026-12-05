@@ -33,6 +33,7 @@
 
 #define DS3231_OSF_BITMASK              0x80
 #define DS3231_FREQ_BITMASK             0x18
+#define DS3231_EN32KHZ_BITMASK          0x08
 #define DS3231_EOSC_BITMASK             0x80
 #define DS3231_INTCN_BITMASK            0x04
 #define DS3231_BBSQW_BITMASK            0x40
@@ -565,6 +566,27 @@ esp_err_t ds3231_squarewave_32khz_disable(ds3231_handle_t ds3231_handle){
     ESP_RETURN_ON_ERROR(s_precond_checks(rtc), TAG, "Invalid or uninitialized device");
 
     return s_modify_reg(rtc, DS3231_ADDR_STAT, (1 << 3) | DS3231_ALARM_FLAG_BITMASK, DS3231_ALARM_FLAG_BITMASK);
+}
+
+esp_err_t ds3231_squarewave_32khz_get_status(ds3231_handle_t ds3231_handle, bool *enabled){
+    ds3231_dev_t *rtc = (ds3231_dev_t *)ds3231_handle;
+
+    ESP_RETURN_ON_ERROR(s_precond_checks(rtc), TAG, "Invalid or uninitialized device");
+    ESP_RETURN_ON_FALSE(enabled != NULL, ESP_ERR_INVALID_ARG,
+                      TAG, "\"enabled\" must not be NULL");
+
+    uint8_t stat_reg_addr = DS3231_ADDR_STAT;
+    uint8_t stat_reg_buf;
+
+    ESP_RETURN_ON_ERROR(i2c_master_transmit_receive(rtc->i2c_handle, &stat_reg_addr, 1, &stat_reg_buf, 1, DS3231_TIMEOUT_MS),
+                      TAG, "Failed to read control register");
+
+    if (stat_reg_buf & DS3231_EN32KHZ_BITMASK)
+        *enabled = true;
+    else
+        *enabled = false;
+
+    return ESP_OK;
 }
 
 esp_err_t ds3231_alarm_interr_get_status(ds3231_handle_t ds3231_handle, ds3231_alarms_t *interr){

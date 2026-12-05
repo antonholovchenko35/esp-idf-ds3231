@@ -327,6 +327,16 @@ esp_err_t ds3231_squarewave_32khz_enable(ds3231_handle_t ds3231_handle);
 esp_err_t ds3231_squarewave_32khz_disable(ds3231_handle_t ds3231_handle);
 
 /**
+ * @brief Check whether the 32 kHz output is enabled or not
+ * 
+ * @param[in] ds3231_handle Device handle
+ * @param[out] enabled True if 32 kHz output is enabled, false if not
+ * 
+ * @return ESP_OK on success
+ */
+esp_err_t ds3231_squarewave_32khz_get_status(ds3231_handle_t ds3231_handle, bool *enabled);
+
+/**
  * @brief Get which alarm interrupts are enabled
  * 
  * @note 
