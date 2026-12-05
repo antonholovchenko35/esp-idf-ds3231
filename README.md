@@ -28,7 +28,7 @@ idf.py add-dependency "antonholovchenko35/ds3231"
 The API reference is available at https://antonholovchenko35.github.io/esp-idf-ds3231/
 
 ## Thread safety
-The driver can be called from multiple FreeRTOS tasks without extra locking in the application because each I2C access is either single transaction, which is protected by `i2c_master` driver, or a read-modify-write operation, which is protected by the driver's internal mutex. If the mutex cannot be taken within `DS3231_LOCK_TIMEOUT_MS` (1000 ms), the function returns `ESP_ERR_TIMEOUT`.
+The driver can be called from multiple FreeRTOS tasks without extra locking in the application because each I2C access is either single transaction, which is protected by `i2c_master` driver, or a read-modify-write operation, which is protected by the driver's internal mutex. If the mutex cannot be taken within `lock_timeout_ms` from `ds3231_config_t`, the function returns `ESP_ERR_TIMEOUT`.
 
 ## Notes
 - Support 2000-2099 years only.
@@ -82,7 +82,7 @@ if (!time_valid || timeformat != DS3231_TIME_FORMAT_24H){
         .tm_wday = 4
     };
 
-    ESP_ERROR_CHECK(ds3231_set_time(rtc, timeinfo, DS3231_TIME_FORMAT_24H));
+    ESP_ERROR_CHECK(ds3231_set_time(rtc, &timeinfo, DS3231_TIME_FORMAT_24H));
     ESP_LOGI(TAG, "Time was invalid, set to default");
 }
 
